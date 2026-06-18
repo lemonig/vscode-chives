@@ -1,0 +1,264 @@
+{
+  "name": "stock-watch",
+  "displayName": "Stock Watch",
+  "description": "在 VSCode 中查看自选股票行情",
+  "version": "0.1.1",
+  "publisher": "local",
+  "license": "UNLICENSED",
+  "engines": {
+    "vscode": "^1.90.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "activationEvents": [
+    "onView:stockWatchList",
+    "onCommand:stock.refresh",
+    "onCommand:stock.addStock",
+    "onCommand:stock.removeStock",
+    "onCommand:stock.openStock",
+    "onCommand:stock.addGroup",
+    "onCommand:stock.renameGroup",
+    "onCommand:stock.removeGroup",
+    "onCommand:stock.addToStatusBar",
+    "onCommand:stock.removeFromStatusBar",
+    "onCommand:stock.copyCode",
+    "onCommand:stock.searchStock",
+    "onCommand:stock.manageStocks",
+    "onCommand:stock.openSettings"
+  ],
+  "main": "./dist/extension.js",
+  "contributes": {
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "stockWatch",
+          "title": "股票",
+          "icon": "resources/stock.svg"
+        }
+      ]
+    },
+    "views": {
+      "stockWatch": [
+        {
+          "id": "stockWatchList",
+          "name": "股票"
+        }
+      ]
+    },
+    "commands": [
+      {
+        "command": "stock.addStock",
+        "title": "Stock: Add Stock",
+        "category": "Stock",
+        "icon": "$(add)"
+      },
+      {
+        "command": "stock.refresh",
+        "title": "Stock: Refresh",
+        "category": "Stock",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "stock.addGroup",
+        "title": "Stock: Add Group",
+        "category": "Stock",
+        "icon": "$(new-folder)"
+      },
+      {
+        "command": "stock.openSettings",
+        "title": "Stock: Settings",
+        "category": "Stock",
+        "icon": "$(gear)"
+      },
+      {
+        "command": "stock.searchStock",
+        "title": "Stock: Search Stock",
+        "category": "Stock",
+        "icon": "$(search)"
+      },
+      {
+        "command": "stock.removeStock",
+        "title": "Stock: Remove Stock",
+        "category": "Stock"
+      },
+      {
+        "command": "stock.openStock",
+        "title": "Stock: Open Stock",
+        "category": "Stock"
+      },
+      {
+        "command": "stock.renameGroup",
+        "title": "Stock: Rename Group",
+        "category": "Stock"
+      },
+      {
+        "command": "stock.removeGroup",
+        "title": "Stock: Remove Group",
+        "category": "Stock"
+      },
+      {
+        "command": "stock.addToStatusBar",
+        "title": "Stock: Add To Status Bar",
+        "category": "Stock"
+      },
+      {
+        "command": "stock.removeFromStatusBar",
+        "title": "Stock: Remove From Status Bar",
+        "category": "Stock"
+      },
+      {
+        "command": "stock.copyCode",
+        "title": "Stock: Copy Code",
+        "category": "Stock"
+      },
+      {
+        "command": "stock.manageStocks",
+        "title": "Stock: Manage Stocks",
+        "category": "Stock"
+      }
+    ],
+    "menus": {
+      "view/title": [
+        {
+          "command": "stock.addStock",
+          "when": "view == stockWatchList",
+          "group": "navigation@1"
+        },
+        {
+          "command": "stock.refresh",
+          "when": "view == stockWatchList",
+          "group": "navigation@2"
+        },
+        {
+          "command": "stock.addGroup",
+          "when": "view == stockWatchList",
+          "group": "navigation@3"
+        },
+        {
+          "command": "stock.searchStock",
+          "when": "view == stockWatchList",
+          "group": "navigation@4"
+        },
+        {
+          "command": "stock.openSettings",
+          "when": "view == stockWatchList",
+          "group": "navigation@5"
+        }
+      ],
+      "view/item/context": [
+        {
+          "command": "stock.addStock",
+          "when": "view == stockWatchList && viewItem == group",
+          "group": "inline@1"
+        },
+        {
+          "command": "stock.renameGroup",
+          "when": "view == stockWatchList && viewItem == group",
+          "group": "group@1"
+        },
+        {
+          "command": "stock.removeGroup",
+          "when": "view == stockWatchList && viewItem == group",
+          "group": "group@2"
+        },
+        {
+          "command": "stock.addToStatusBar",
+          "when": "view == stockWatchList && viewItem == stock",
+          "group": "status@1"
+        },
+        {
+          "command": "stock.removeFromStatusBar",
+          "when": "view == stockWatchList && viewItem == stock",
+          "group": "status@2"
+        },
+        {
+          "command": "stock.copyCode",
+          "when": "view == stockWatchList && viewItem == stock",
+          "group": "clipboard@1"
+        },
+        {
+          "command": "stock.openStock",
+          "when": "view == stockWatchList && viewItem == stock",
+          "group": "navigation@1"
+        },
+        {
+          "command": "stock.removeStock",
+          "when": "view == stockWatchList && viewItem == stock",
+          "group": "delete@1"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "Stock Watch",
+      "properties": {
+        "stock.codes": {
+          "type": "array",
+          "default": [
+            "sh601985",
+            "sz002415"
+          ],
+          "items": {
+            "type": "string"
+          },
+          "description": "V1.0 兼容配置。未配置 stock.groups 时会自动放入默认分组。"
+        },
+        "stock.groups": {
+          "type": "array",
+          "default": [],
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "stocks": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "description": "股票分组配置。"
+        },
+        "stock.refreshInterval": {
+          "type": "number",
+          "default": 3,
+          "minimum": 3,
+          "description": "行情自动刷新间隔，单位秒。"
+        },
+        "stock.showStatusBar": {
+          "type": "boolean",
+          "default": true,
+          "description": "是否在状态栏显示自选股票。"
+        },
+        "stock.statusBarCodes": {
+          "type": "array",
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "description": "状态栏独立股票代码列表，按配置顺序显示。为空时兼容显示全部自选股。"
+        },
+        "stock.statusBarCount": {
+          "type": "number",
+          "default": 5,
+          "minimum": 1,
+          "description": "V1.0 兼容配置。状态栏独立配置启用后不再限制显示数量。"
+        }
+      }
+    }
+  },
+  "scripts": {
+    "compile": "tsc -p ./",
+    "watch": "tsc -watch -p ./",
+    "package": "vsce package --allow-missing-repository"
+  },
+  "devDependencies": {
+    "@types/node": "^20.11.30",
+    "@types/vscode": "^1.90.0",
+    "@vscode/vsce": "^2.32.0",
+    "typescript": "^5.4.5"
+  }
+}

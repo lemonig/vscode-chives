@@ -1,0 +1,10 @@
+src/**
+.vscode/**
+.opencode/**
+node_modules/**
+**/*.map
+tsconfig.json
+task.md
+task*.md
+*.png
+pnpm-lock.yaml
