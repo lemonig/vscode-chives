@@ -77,7 +77,8 @@ export class StockItem extends vscode.TreeItem {
     super(stock.name, vscode.TreeItemCollapsibleState.None);
 
     const sign = stock.changePercent > 0 ? '+' : '';
-    this.description = `${stock.price.toFixed(2)}  ${sign}${stock.changePercent.toFixed(2)}%`;
+    const marker = stock.changePercent > 0 ? '·' : stock.changePercent < 0 ? '·' : '–';
+    this.description = `${marker} ${stock.price.toFixed(2)} ${sign}${stock.changePercent.toFixed(2)}%`;
     this.tooltip = `${stock.name} (${stock.code})\n当前价：${stock.price.toFixed(2)}\n涨跌额：${sign}${stock.changeValue.toFixed(2)}\n涨跌幅：${sign}${stock.changePercent.toFixed(2)}%\n更新时间：${stock.updateTime}`;
     this.contextValue = 'stock';
     this.command = {
@@ -85,7 +86,7 @@ export class StockItem extends vscode.TreeItem {
       title: '打开股票网页',
       arguments: [this]
     };
-    this.iconPath = getIcon(stock);
+    this.iconPath = undefined;
   }
 }
 
@@ -96,16 +97,3 @@ class MessageItem extends vscode.TreeItem {
   }
 }
 
-function getIcon(stock: StockInfo): vscode.ThemeIcon {
-  const trend = getStockTrend(stock);
-
-  if (trend === 'up') {
-    return new vscode.ThemeIcon('arrow-up', new vscode.ThemeColor('charts.red'));
-  }
-
-  if (trend === 'down') {
-    return new vscode.ThemeIcon('arrow-down', new vscode.ThemeColor('charts.green'));
-  }
-
-  return new vscode.ThemeIcon('dash', new vscode.ThemeColor('descriptionForeground'));
-}

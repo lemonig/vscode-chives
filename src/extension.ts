@@ -13,7 +13,8 @@ import {
   removeStatusBarCode,
   removeStockCode,
   removeStockGroup,
-  renameStockGroup
+  renameStockGroup,
+  setStatusBarCodes
 } from './config';
 import { StockInfo } from './models/stock';
 import { fetchStocks } from './stockApi';
@@ -22,6 +23,8 @@ import { StockStatusBar } from './statusBar';
 
 const CACHE_KEY = 'stock.cache';
 const CACHE_TTL = 5 * 60 * 1000;
+const MARKET_OPEN_MINUTES = 9 * 60;
+const MARKET_CLOSE_MINUTES = 16 * 60;
 
 interface StockCache {
   timestamp: number;
@@ -40,7 +43,7 @@ export function activate(context: vscode.ExtensionContext): void {
   context.subscriptions.push(
     vscode.window.registerTreeDataProvider('stockWatchList', provider),
     statusBar,
-    vscode.commands.registerCommand('stock.refresh', () => refresh(context, provider, statusBar)),
+    vscode.commands.registerCommand('stock.refresh', () => refresh(context, provider, statusBar, true)),
     vscode.commands.registerCommand('stock.addStock', async (target?: GroupItem) => {
       const input = await vscode.window.showInputBox({
         title: '添加股票',
@@ -55,7 +58,7 @@ export function activate(context: vscode.ExtensionContext): void {
 
       const groupName = target?.group.name ?? await pickGroupName('选择分组');
       await addStockCode(input, groupName);
-      await refresh(context, provider, statusBar);
+      await refresh(context, provider, statusBar, true);
     }),
     vscode.commands.registerCommand('stock.removeStock', async (item?: StockItem) => {
       const code = item?.stock.code ?? await pickStockCode('删除股票');
@@ -64,7 +67,7 @@ export function activate(context: vscode.ExtensionContext): void {
       }
 
       await removeStockCode(code);
-      await refresh(context, provider, statusBar);
+      await refresh(context, provider, statusBar, true);
     }),
     vscode.commands.registerCommand('stock.addGroup', async () => {
       const name = await vscode.window.showInputBox({ title: '添加分组', prompt: '请输入分组名称' });
@@ -73,7 +76,7 @@ export function activate(context: vscode.ExtensionContext): void {
       }
 
       await addStockGroup(name);
-      await refresh(context, provider, statusBar);
+      await refresh(context, provider, statusBar, true);
     }),
     vscode.commands.registerCommand('stock.renameGroup', async (item?: GroupItem) => {
       const oldName = item?.group.name ?? await pickGroupName('选择要重命名的分组');
@@ -87,7 +90,7 @@ export function activate(context: vscode.ExtensionContext): void {
       }
 
       await renameStockGroup(oldName, newName);
-      await refresh(context, provider, statusBar);
+      await refresh(context, provider, statusBar, true);
     }),
     vscode.commands.registerCommand('stock.removeGroup', async (item?: GroupItem) => {
       const name = item?.group.name ?? await pickGroupName('选择要删除的分组');
@@ -96,7 +99,7 @@ export function activate(context: vscode.ExtensionContext): void {
       }
 
       await removeStockGroup(name);
-      await refresh(context, provider, statusBar);
+      await refresh(context, provider, statusBar, true);
     }),
     vscode.commands.registerCommand('stock.addToStatusBar', async (item?: StockItem) => {
       const code = item?.stock.code ?? await pickStockCode('加入状态栏');
@@ -105,7 +108,7 @@ export function activate(context: vscode.ExtensionContext): void {
       }
 
       await addStatusBarCode(code);
-      await refresh(context, provider, statusBar);
+      await refresh(context, provider, statusBar, true);
     }),
     vscode.commands.registerCommand('stock.removeFromStatusBar', async (item?: StockItem) => {
       const code = item?.stock.code ?? await pickStatusBarCode('移出状态栏');
@@ -114,7 +117,10 @@ export function activate(context: vscode.ExtensionContext): void {
       }
 
       await removeStatusBarCode(code);
-      await refresh(context, provider, statusBar);
+      await refresh(context, provider, statusBar, true);
+    }),
+    vscode.commands.registerCommand('stock.selectStatusBarStocks', async () => {
+      await selectStatusBarStocks(context, provider, statusBar);
     }),
     vscode.commands.registerCommand('stock.copyCode', async (item?: StockItem) => {
       const code = item?.stock.code ?? await pickStockCode('复制股票代码');
@@ -148,12 +154,12 @@ export function activate(context: vscode.ExtensionContext): void {
     vscode.workspace.onDidChangeConfiguration((event) => {
       if (event.affectsConfiguration('stock')) {
         startRefreshTimer(context, provider, statusBar);
-        refresh(context, provider, statusBar);
+        refresh(context, provider, statusBar, true);
       }
     })
   );
 
-  refresh(context, provider, statusBar);
+  refresh(context, provider, statusBar, true);
   startRefreshTimer(context, provider, statusBar);
 }
 
@@ -164,7 +170,7 @@ export function deactivate(): void {
   }
 }
 
-async function refresh(context: vscode.ExtensionContext, provider: StockProvider, statusBar: StockStatusBar): Promise<void> {
+async function refresh(context: vscode.ExtensionContext, provider: StockProvider, statusBar: StockStatusBar, force = false): Promise<void> {
   const groups = getStockGroups();
   const codes = getStockCodes();
 
@@ -220,6 +226,16 @@ function startRefreshTimer(context: vscode.ExtensionContext, provider: StockProv
   refreshTimer = setInterval(() => refresh(context, provider, statusBar), interval);
 }
 
+function isMarketRefreshTime(date = new Date()): boolean {
+  const day = date.getDay();
+  if (day === 0 || day === 6) {
+    return false;
+  }
+
+  const minutes = date.getHours() * 60 + date.getMinutes();
+  return minutes >= MARKET_OPEN_MINUTES && minutes <= MARKET_CLOSE_MINUTES;
+}
+
 async function pickGroupName(title: string): Promise<string | undefined> {
   const groups = getStockGroups();
   return vscode.window.showQuickPick(groups.map((group) => group.name), { title });
@@ -264,13 +280,41 @@ async function pickStockBySearch(): Promise<StockInfo | undefined> {
   return item?.stock;
 }
 
+async function selectStatusBarStocks(context: vscode.ExtensionContext, provider: StockProvider, statusBar: StockStatusBar): Promise<void> {
+  const stocks = getKnownStocks();
+  if (stocks.length === 0) {
+    vscode.window.showInformationMessage('左侧股票列表为空，请先添加股票');
+    return;
+  }
+
+  const selectedCodes = new Set(getStatusBarCodes());
+  const picks = await vscode.window.showQuickPick(stocks.map((stock) => ({
+    label: stock.name,
+    description: stock.code,
+    detail: stock.updateTime ? `${stock.price.toFixed(2)} ${formatPercent(stock.changePercent)}` : '等待行情刷新',
+    picked: selectedCodes.size === 0 || selectedCodes.has(stock.code)
+  })), {
+    title: '选择状态栏股票',
+    placeHolder: '勾选要展示在底部状态栏的股票',
+    canPickMany: true,
+    matchOnDescription: true,
+    matchOnDetail: true
+  });
+
+  if (!picks) {
+    return;
+  }
+
+  await setStatusBarCodes(picks.map((item) => item.description).filter((code): code is string => Boolean(code)));
+  await refresh(context, provider, statusBar, true);
+}
+
 async function manageStocks(context: vscode.ExtensionContext, provider: StockProvider, statusBar: StockStatusBar): Promise<void> {
   const action = await vscode.window.showQuickPick([
     { label: '新增股票', action: 'add' },
     { label: '删除股票', action: 'remove' },
     { label: '移动分组', action: 'move' },
-    { label: '加入状态栏', action: 'addStatusBar' },
-    { label: '移出状态栏', action: 'removeStatusBar' }
+    { label: '选择状态栏股票', action: 'selectStatusBar' }
   ], { title: 'Stock: Manage Stocks' });
 
   if (!action) {
@@ -287,13 +331,8 @@ async function manageStocks(context: vscode.ExtensionContext, provider: StockPro
     return;
   }
 
-  if (action.action === 'addStatusBar') {
-    await vscode.commands.executeCommand('stock.addToStatusBar');
-    return;
-  }
-
-  if (action.action === 'removeStatusBar') {
-    await vscode.commands.executeCommand('stock.removeFromStatusBar');
+  if (action.action === 'selectStatusBar') {
+    await selectStatusBarStocks(context, provider, statusBar);
     return;
   }
 
@@ -301,7 +340,7 @@ async function manageStocks(context: vscode.ExtensionContext, provider: StockPro
   const groupName = await pickGroupName('选择目标分组');
   if (code && groupName) {
     await moveStockToGroup(code, groupName);
-    await refresh(context, provider, statusBar);
+    await refresh(context, provider, statusBar, true);
   }
 }
 

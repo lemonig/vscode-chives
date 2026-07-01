@@ -2,7 +2,7 @@
   "name": "stock-watch",
   "displayName": "Stock Watch",
   "description": "在 VSCode 中查看自选股票行情",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "publisher": "local",
   "license": "UNLICENSED",
   "engines": {
@@ -22,6 +22,7 @@
     "onCommand:stock.removeGroup",
     "onCommand:stock.addToStatusBar",
     "onCommand:stock.removeFromStatusBar",
+    "onCommand:stock.selectStatusBarStocks",
     "onCommand:stock.copyCode",
     "onCommand:stock.searchStock",
     "onCommand:stock.manageStocks",
@@ -105,6 +106,11 @@
       {
         "command": "stock.removeFromStatusBar",
         "title": "Stock: Remove From Status Bar",
+        "category": "Stock"
+      },
+      {
+        "command": "stock.selectStatusBarStocks",
+        "title": "Stock: Select Status Bar Stocks",
         "category": "Stock"
       },
       {

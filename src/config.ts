@@ -114,6 +114,10 @@ export async function removeStatusBarCode(code: string): Promise<void> {
   await updateStatusBarCodes(getStatusBarCodes().filter((item) => item !== normalizedCode));
 }
 
+export async function setStatusBarCodes(codes: string[]): Promise<void> {
+  await updateStatusBarCodes(unique(codes.map(normalizeStockCode).filter(isValidStockCode)));
+}
+
 export async function moveStockToGroup(code: string, groupName: string): Promise<void> {
   const normalizedCode = normalizeStockCode(code);
   const groups = getStockGroups().map((group) => ({
